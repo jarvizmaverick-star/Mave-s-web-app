@@ -1,0 +1,6 @@
+{
+  "name": "MAVE'S // QRIS STREAM OVERLAY",
+  "description": "Overlay QRIS TikTok Live & OBS real-time dengan halaman tip penonton, Command Center moderasi, leaderboard Top 10, milestone stream, alert chime, dan TTS Bahasa Indonesia.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

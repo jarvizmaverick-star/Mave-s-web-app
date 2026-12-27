@@ -1,0 +1,365 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isVerifiedCreator(userId) {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'assidiqueathallah@gmail.com'
+        && request.auth.uid == userId;
+    }
+
+    function isOwnerImmutable() {
+      return incoming().ownerUid == existing().ownerUid;
+    }
+
+    function isValidStr(v, maxLen) {
+      return v is string && v.size() <= maxLen;
+    }
+
+    function isValidInt(v, minVal, maxVal) {
+      return v is int && v >= minVal && v <= maxVal;
+    }
+
+    function isValidThumbData(v) {
+      return v is string && v.size() <= 200000 && (
+        v == ''
+        || (v.size() > 23 && v[0:23] == 'data:image/jpeg;base64,')
+        || (v.size() > 22 && v[0:22] == 'data:image/jpg;base64,')
+        || (v.size() > 22 && v[0:22] == 'data:image/png;base64,')
+        || (v.size() > 23 && v[0:23] == 'data:image/webp;base64,')
+      );
+    }
+
+    function isValidQrisPayload(v) {
+      return v is string && v.size() <= 1000 && (
+        v == '' || (v.size() >= 6 && v[0:6] == '000201')
+      );
+    }
+
+    function isValidMetaSummary(data) {
+      let keys = ['ownerUid', 'version', 'uniqueSeq', 'tipCount', 'contentCount', 'audioOrderCount', 'consultCount', 'testimonialCount', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidInt(data.version, 1, 10)
+        && isValidInt(data.uniqueSeq, 0, 1000000)
+        && isValidInt(data.tipCount, 0, 100000)
+        && isValidInt(data.contentCount, 0, 10000)
+        && isValidInt(data.audioOrderCount, 0, 100000)
+        && isValidInt(data.consultCount, 0, 100000)
+        && isValidInt(data.testimonialCount, 0, 100000)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSettingsDoc(data) {
+      let requiredKeys = ['ownerUid', 'creator_name', 'greeting', 'min_amount', 'presets', 'qris_payload', 'qris_merchant', 'overlay_key', 'goal_started_at', 'goal_test_at', 'alert', 'goal', 'qr', 'message', 'automation', 'discount', 'audio', 'updatedAt'];
+      let allowedKeys = ['ownerUid', 'creator_name', 'greeting', 'min_amount', 'presets', 'qris_payload', 'qris_merchant', 'overlay_key', 'goal_started_at', 'goal_test_at', 'alert', 'goal', 'qr', 'message', 'automation', 'discount', 'audio', 'ui_sound', 'updatedAt'];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidStr(data.creator_name, 80)
+        && isValidStr(data.greeting, 300)
+        && isValidInt(data.min_amount, 0, 100000000)
+        && data.presets is list
+        && data.presets.size() <= 20
+        && (data.presets.size() == 0 || data.presets[0] is int)
+        && isValidStr(data.qris_payload, 1000)
+        && isValidStr(data.qris_merchant, 120)
+        && isValidStr(data.overlay_key, 128)
+        && isValidStr(data.goal_started_at, 64)
+        && isValidStr(data.goal_test_at, 64)
+        && data.alert is map && data.alert.size() <= 40
+        && data.goal is map && data.goal.size() <= 40
+        && data.qr is map && data.qr.size() <= 40
+        && data.message is map && data.message.size() <= 40
+        && data.automation is map && data.automation.size() <= 40
+        && data.discount is map && data.discount.size() <= 40
+        && data.audio is map && data.audio.size() <= 40
+        && (!('ui_sound' in data) || (data.ui_sound is map && data.ui_sound.size() <= 15))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTipDoc(data) {
+      let keys = ['ownerUid', 'id', 'name', 'amount', 'unique_code', 'total', 'message', 'status', 'is_test', 'kind', 'content_id', 'content_title', 'email', 'created_at', 'claimed_at', 'approved_at', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidId(data.id)
+        && isValidStr(data.name, 120)
+        && isValidInt(data.amount, 0, 100000000)
+        && isValidInt(data.unique_code, 0, 100000)
+        && isValidInt(data.total, 0, 100100000)
+        && isValidStr(data.message, 500)
+        && data.status in ['waiting', 'pending', 'approved', 'rejected']
+        && data.is_test is bool
+        && data.kind in ['tip', 'content', 'audio']
+        && isValidStr(data.content_id, 80)
+        && isValidStr(data.content_title, 160)
+        && isValidStr(data.email, 200)
+        && isValidStr(data.created_at, 64)
+        && isValidStr(data.claimed_at, 64)
+        && isValidStr(data.approved_at, 64)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidContentDoc(data) {
+      let keys = ['ownerUid', 'id', 'thumbnail_id', 'thumbnail_data', 'title', 'caption', 'description', 'price', 'drive_link', 'active', 'created_at', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidId(data.id)
+        && isValidStr(data.thumbnail_id, 120)
+        && isValidThumbData(data.thumbnail_data)
+        && isValidStr(data.title, 160)
+        && isValidStr(data.caption, 300)
+        && isValidStr(data.description, 2000)
+        && isValidInt(data.price, 0, 100000000)
+        && isValidStr(data.drive_link, 600)
+        && data.active is bool
+        && isValidStr(data.created_at, 64)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAudioOrderDoc(data) {
+      let keys = ['ownerUid', 'id', 'tip_id', 'rating', 'name', 'pkg', 'pkg_label', 'minutes', 'is_8d', 'format', 'style', 'theme', 'script', 'avoid', 'channel', 'contact', 'total', 'status', 'drive_link', 'created_at', 'updated_at', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidId(data.id)
+        && isValidStr(data.tip_id, 80)
+        && data.rating in ['SFW', 'NSFW']
+        && isValidStr(data.name, 100)
+        && data.pkg in ['raw', 'sfx']
+        && isValidStr(data.pkg_label, 60)
+        && isValidInt(data.minutes, 1, 240)
+        && data.is_8d is bool
+        && data.format in ['MP3', 'WAV']
+        && data.style in ['improv', 'script']
+        && isValidStr(data.theme, 2000)
+        && isValidStr(data.script, 6000)
+        && isValidStr(data.avoid, 1000)
+        && data.channel in ['discord', 'email']
+        && isValidStr(data.contact, 200)
+        && isValidInt(data.total, 0, 100000000)
+        && data.status in ['awaiting_payment', 'queue', 'progress', 'done']
+        && isValidStr(data.drive_link, 600)
+        && isValidStr(data.created_at, 64)
+        && isValidStr(data.updated_at, 64)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAudioConsultDoc(data) {
+      let keys = ['ownerUid', 'id', 'name', 'contact', 'budget', 'note', 'deal_price', 'deal_note', 'created_at', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidId(data.id)
+        && isValidStr(data.name, 100)
+        && isValidStr(data.contact, 200)
+        && isValidStr(data.budget, 120)
+        && isValidStr(data.note, 2000)
+        && isValidInt(data.deal_price, 0, 100000000)
+        && isValidStr(data.deal_note, 200)
+        && isValidStr(data.created_at, 64)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAudioTestimonialDoc(data) {
+      let keys = ['ownerUid', 'id', 'name', 'rating', 'message', 'visible', 'created_at', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidId(data.id)
+        && isValidStr(data.name, 80)
+        && isValidInt(data.rating, 1, 5)
+        && isValidStr(data.message, 600)
+        && data.visible is bool
+        && isValidStr(data.created_at, 64)
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/meta/{docId} {
+      allow get: if isVerifiedCreator(userId) && docId == 'summary';
+      allow create: if isVerifiedCreator(userId) && docId == 'summary' && isValidMetaSummary(incoming());
+      allow update: if isVerifiedCreator(userId) && docId == 'summary' && isValidMetaSummary(incoming())
+        && isOwnerImmutable()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['version', 'uniqueSeq', 'tipCount', 'contentCount', 'audioOrderCount', 'consultCount', 'testimonialCount', 'updatedAt']);
+      allow delete: if isVerifiedCreator(userId) && docId == 'summary';
+    }
+
+    match /users/{userId}/settings/{docId} {
+      allow get: if isVerifiedCreator(userId) && docId == 'current';
+      allow create: if isVerifiedCreator(userId) && docId == 'current' && isValidSettingsDoc(incoming());
+      allow update: if isVerifiedCreator(userId) && docId == 'current' && isValidSettingsDoc(incoming())
+        && isOwnerImmutable()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['creator_name', 'greeting', 'min_amount', 'presets', 'qris_payload', 'qris_merchant', 'overlay_key', 'goal_started_at', 'goal_test_at', 'alert', 'goal', 'qr', 'message', 'automation', 'discount', 'audio', 'ui_sound', 'updatedAt']);
+      allow delete: if isVerifiedCreator(userId) && docId == 'current';
+    }
+
+    match /users/{userId}/tips/{tipId} {
+      allow get: if isVerifiedCreator(userId) && isValidId(tipId);
+      allow list: if isVerifiedCreator(userId) && resource.data.ownerUid == request.auth.uid;
+      allow create: if isVerifiedCreator(userId) && isValidId(tipId) && isValidTipDoc(incoming()) && incoming().id == tipId;
+      allow update: if isVerifiedCreator(userId) && isValidId(tipId) && isValidTipDoc(incoming())
+        && isOwnerImmutable() && incoming().id == tipId && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'amount', 'unique_code', 'total', 'message', 'status', 'is_test', 'kind', 'content_id', 'content_title', 'email', 'created_at', 'claimed_at', 'approved_at', 'updatedAt']);
+      allow delete: if isVerifiedCreator(userId) && isValidId(tipId);
+    }
+
+    match /users/{userId}/contents/{contentId} {
+      allow get: if isVerifiedCreator(userId) && isValidId(contentId);
+      allow list: if isVerifiedCreator(userId) && resource.data.ownerUid == request.auth.uid;
+      allow create: if isVerifiedCreator(userId) && isValidId(contentId) && isValidContentDoc(incoming()) && incoming().id == contentId;
+      allow update: if isVerifiedCreator(userId) && isValidId(contentId) && isValidContentDoc(incoming())
+        && isOwnerImmutable() && incoming().id == contentId && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['thumbnail_id', 'thumbnail_data', 'title', 'caption', 'description', 'price', 'drive_link', 'active', 'created_at', 'updatedAt']);
+      allow delete: if isVerifiedCreator(userId) && isValidId(contentId);
+    }
+
+    match /users/{userId}/audioOrders/{orderId} {
+      allow get: if isVerifiedCreator(userId) && isValidId(orderId);
+      allow list: if isVerifiedCreator(userId) && resource.data.ownerUid == request.auth.uid;
+      allow create: if isVerifiedCreator(userId) && isValidId(orderId) && isValidAudioOrderDoc(incoming()) && incoming().id == orderId;
+      allow update: if isVerifiedCreator(userId) && isValidId(orderId) && isValidAudioOrderDoc(incoming())
+        && isOwnerImmutable() && incoming().id == orderId && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tip_id', 'rating', 'name', 'pkg', 'pkg_label', 'minutes', 'is_8d', 'format', 'style', 'theme', 'script', 'avoid', 'channel', 'contact', 'total', 'status', 'drive_link', 'created_at', 'updated_at', 'updatedAt']);
+      allow delete: if isVerifiedCreator(userId) && isValidId(orderId);
+    }
+
+    match /users/{userId}/audioConsults/{consultId} {
+      allow get: if isVerifiedCreator(userId) && isValidId(consultId);
+      allow list: if isVerifiedCreator(userId) && resource.data.ownerUid == request.auth.uid;
+      allow create: if isVerifiedCreator(userId) && isValidId(consultId) && isValidAudioConsultDoc(incoming()) && incoming().id == consultId;
+      allow update: if isVerifiedCreator(userId) && isValidId(consultId) && isValidAudioConsultDoc(incoming())
+        && isOwnerImmutable() && incoming().id == consultId && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'contact', 'budget', 'note', 'deal_price', 'deal_note', 'created_at', 'updatedAt']);
+      allow delete: if isVerifiedCreator(userId) && isValidId(consultId);
+    }
+
+    match /users/{userId}/testimonials/{testiId} {
+      allow get: if isVerifiedCreator(userId) && isValidId(testiId);
+      allow list: if isVerifiedCreator(userId) && resource.data.ownerUid == request.auth.uid;
+      allow create: if isVerifiedCreator(userId) && isValidId(testiId) && isValidAudioTestimonialDoc(incoming()) && incoming().id == testiId;
+      allow update: if isVerifiedCreator(userId) && isValidId(testiId) && isValidAudioTestimonialDoc(incoming())
+        && isOwnerImmutable() && incoming().id == testiId && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'rating', 'message', 'visible', 'created_at', 'updatedAt']);
+      allow delete: if isVerifiedCreator(userId) && isValidId(testiId);
+    }
+
+    function isCreatorAccount() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'assidiqueathallah@gmail.com';
+    }
+
+    function isValidPublicProfile(data) {
+      let requiredKeys = ['ownerUid', 'creator_name', 'greeting', 'min_amount', 'presets', 'qris_payload', 'qris_merchant', 'message', 'discount', 'audio', 'active_queue', 'updatedAt'];
+      let allowedKeys = ['ownerUid', 'creator_name', 'greeting', 'min_amount', 'presets', 'qris_payload', 'qris_merchant', 'message', 'discount', 'audio', 'ui_sound', 'active_queue', 'updatedAt'];
+      return data.keys().hasAll(requiredKeys)
+        && data.keys().hasOnly(allowedKeys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidStr(data.creator_name, 80)
+        && isValidStr(data.greeting, 300)
+        && isValidInt(data.min_amount, 0, 100000000)
+        && data.presets is list
+        && data.presets.size() <= 20
+        && (data.presets.size() == 0 || data.presets[0] is int)
+        && isValidQrisPayload(data.qris_payload)
+        && isValidStr(data.qris_merchant, 120)
+        && data.message is map && data.message.size() <= 20
+        && data.discount is map && data.discount.size() <= 20
+        && data.audio is map && data.audio.size() <= 40
+        && (!('ui_sound' in data) || (data.ui_sound is map && data.ui_sound.size() <= 15))
+        && isValidInt(data.active_queue, 0, 10000)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPublicContent(data) {
+      let keys = ['ownerUid', 'id', 'publicVisible', 'thumbnail_id', 'thumbnail_data', 'title', 'caption', 'description', 'price', 'created_at', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidId(data.id)
+        && data.publicVisible == true
+        && isValidStr(data.thumbnail_id, 120)
+        && isValidThumbData(data.thumbnail_data)
+        && isValidStr(data.title, 160)
+        && isValidStr(data.caption, 300)
+        && isValidStr(data.description, 2000)
+        && isValidInt(data.price, 0, 100000000)
+        && isValidStr(data.created_at, 64)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidPublicTestimonial(data) {
+      let keys = ['ownerUid', 'id', 'publicVisible', 'name', 'rating', 'message', 'created_at', 'updatedAt'];
+      return data.keys().hasAll(keys)
+        && data.keys().hasOnly(keys)
+        && data.ownerUid == request.auth.uid
+        && isValidStr(data.ownerUid, 128)
+        && isValidId(data.id)
+        && data.publicVisible == true
+        && isValidStr(data.name, 80)
+        && isValidInt(data.rating, 1, 5)
+        && isValidStr(data.message, 600)
+        && isValidStr(data.created_at, 64)
+        && data.updatedAt == request.time;
+    }
+
+    match /publicProfiles/{docId} {
+      allow get: if docId == 'main';
+      allow create: if isCreatorAccount() && docId == 'main' && isValidPublicProfile(incoming());
+      allow update: if isCreatorAccount() && docId == 'main' && isValidPublicProfile(incoming())
+        && isOwnerImmutable()
+        && incoming().diff(existing()).affectedKeys().hasOnly(['creator_name', 'greeting', 'min_amount', 'presets', 'qris_payload', 'qris_merchant', 'message', 'discount', 'audio', 'ui_sound', 'active_queue', 'updatedAt']);
+      allow delete: if isCreatorAccount() && docId == 'main';
+    }
+
+    match /publicContents/{contentId} {
+      allow get: if isValidId(contentId) && resource.data.publicVisible == true;
+      allow list: if resource.data.publicVisible == true;
+      allow create: if isCreatorAccount() && isValidId(contentId) && isValidPublicContent(incoming()) && incoming().id == contentId;
+      allow update: if isCreatorAccount() && isValidId(contentId) && isValidPublicContent(incoming())
+        && isOwnerImmutable() && incoming().id == contentId && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['publicVisible', 'thumbnail_id', 'thumbnail_data', 'title', 'caption', 'description', 'price', 'created_at', 'updatedAt']);
+      allow delete: if isCreatorAccount() && isValidId(contentId);
+    }
+
+    match /publicTestimonials/{testiId} {
+      allow get: if isValidId(testiId) && resource.data.publicVisible == true;
+      allow list: if resource.data.publicVisible == true;
+      allow create: if isCreatorAccount() && isValidId(testiId) && isValidPublicTestimonial(incoming()) && incoming().id == testiId;
+      allow update: if isCreatorAccount() && isValidId(testiId) && isValidPublicTestimonial(incoming())
+        && isOwnerImmutable() && incoming().id == testiId && incoming().id == existing().id
+        && incoming().diff(existing()).affectedKeys().hasOnly(['publicVisible', 'name', 'rating', 'message', 'created_at', 'updatedAt']);
+      allow delete: if isCreatorAccount() && isValidId(testiId);
+    }
+  }
+}

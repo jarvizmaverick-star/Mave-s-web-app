@@ -1,0 +1,255 @@
+{
+  "entities": {
+    "MetaSummary": {
+      "title": "MetaSummary",
+      "description": "Cloud sync metadata for the creator's TipStream backup.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "version": { "type": "integer" },
+        "uniqueSeq": { "type": "integer" },
+        "tipCount": { "type": "integer" },
+        "contentCount": { "type": "integer" },
+        "audioOrderCount": { "type": "integer" },
+        "consultCount": { "type": "integer" },
+        "testimonialCount": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "version", "uniqueSeq", "tipCount", "contentCount", "audioOrderCount", "consultCount", "testimonialCount", "updatedAt"]
+    },
+    "SettingsDoc": {
+      "title": "SettingsDoc",
+      "description": "Full creator settings snapshot stored with native maps.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creator_name": { "type": "string", "maxLength": 80 },
+        "greeting": { "type": "string", "maxLength": 300 },
+        "min_amount": { "type": "integer" },
+        "presets": { "type": "array" },
+        "qris_payload": { "type": "string", "maxLength": 1000 },
+        "qris_merchant": { "type": "string", "maxLength": 120 },
+        "overlay_key": { "type": "string", "maxLength": 128 },
+        "goal_started_at": { "type": "string", "maxLength": 64 },
+        "goal_test_at": { "type": "string", "maxLength": 64 },
+        "alert": { "type": "object" },
+        "goal": { "type": "object" },
+        "qr": { "type": "object" },
+        "message": { "type": "object" },
+        "automation": { "type": "object" },
+        "discount": { "type": "object" },
+        "audio": { "type": "object" },
+        "ui_sound": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "creator_name", "greeting", "min_amount", "presets", "qris_payload", "qris_merchant", "overlay_key", "goal_started_at", "goal_test_at", "alert", "goal", "qr", "message", "automation", "discount", "audio", "updatedAt"]
+    },
+    "TipDoc": {
+      "title": "TipDoc",
+      "description": "Individual tip, content purchase, or custom audio payment record.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "amount": { "type": "integer" },
+        "unique_code": { "type": "integer" },
+        "total": { "type": "integer" },
+        "message": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["waiting", "pending", "approved", "rejected"] },
+        "is_test": { "type": "boolean" },
+        "kind": { "type": "string", "enum": ["tip", "content", "audio"] },
+        "content_id": { "type": "string", "maxLength": 80 },
+        "content_title": { "type": "string", "maxLength": 160 },
+        "email": { "type": "string", "maxLength": 200 },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "claimed_at": { "type": "string", "maxLength": 64 },
+        "approved_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "name", "amount", "unique_code", "total", "message", "status", "is_test", "kind", "content_id", "content_title", "email", "created_at", "claimed_at", "approved_at", "updatedAt"]
+    },
+    "ContentDoc": {
+      "title": "ContentDoc",
+      "description": "Exclusive paid content listing metadata.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "thumbnail_id": { "type": "string", "maxLength": 120 },
+        "thumbnail_data": { "type": "string", "maxLength": 200000 },
+        "title": { "type": "string", "maxLength": 160 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "price": { "type": "integer" },
+        "drive_link": { "type": "string", "maxLength": 600 },
+        "active": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "thumbnail_id", "thumbnail_data", "title", "caption", "description", "price", "drive_link", "active", "created_at", "updatedAt"]
+    },
+    "AudioOrderDoc": {
+      "title": "AudioOrderDoc",
+      "description": "Custom ASMR audio commission order.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "tip_id": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "string", "enum": ["SFW", "NSFW"] },
+        "name": { "type": "string", "maxLength": 100 },
+        "pkg": { "type": "string", "enum": ["raw", "sfx"] },
+        "pkg_label": { "type": "string", "maxLength": 60 },
+        "minutes": { "type": "integer" },
+        "is_8d": { "type": "boolean" },
+        "format": { "type": "string", "enum": ["MP3", "WAV"] },
+        "style": { "type": "string", "enum": ["improv", "script"] },
+        "theme": { "type": "string", "maxLength": 2000 },
+        "script": { "type": "string", "maxLength": 6000 },
+        "avoid": { "type": "string", "maxLength": 1000 },
+        "channel": { "type": "string", "enum": ["discord", "email"] },
+        "contact": { "type": "string", "maxLength": 200 },
+        "total": { "type": "integer" },
+        "status": { "type": "string", "enum": ["awaiting_payment", "queue", "progress", "done"] },
+        "drive_link": { "type": "string", "maxLength": 600 },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updated_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "tip_id", "rating", "name", "pkg", "pkg_label", "minutes", "is_8d", "format", "style", "theme", "script", "avoid", "channel", "contact", "total", "status", "drive_link", "created_at", "updated_at", "updatedAt"]
+    },
+    "AudioConsultDoc": {
+      "title": "AudioConsultDoc",
+      "description": "Custom audio consultation inquiry and agreed deal link metadata.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "contact": { "type": "string", "maxLength": 200 },
+        "budget": { "type": "string", "maxLength": 120 },
+        "note": { "type": "string", "maxLength": 2000 },
+        "deal_price": { "type": "integer" },
+        "deal_note": { "type": "string", "maxLength": 200 },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "name", "contact", "budget", "note", "deal_price", "deal_note", "created_at", "updatedAt"]
+    },
+    "AudioTestimonialDoc": {
+      "title": "AudioTestimonialDoc",
+      "description": "Customer testimonial for custom audio commissions.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "integer" },
+        "message": { "type": "string", "maxLength": 600 },
+        "visible": { "type": "boolean" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "name", "rating", "message", "visible", "created_at", "updatedAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Sanitized public storefront settings (zero secrets or PII).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "creator_name": { "type": "string", "maxLength": 80 },
+        "greeting": { "type": "string", "maxLength": 300 },
+        "min_amount": { "type": "integer" },
+        "presets": { "type": "array" },
+        "qris_payload": { "type": "string", "maxLength": 1000 },
+        "qris_merchant": { "type": "string", "maxLength": 120 },
+        "message": { "type": "object" },
+        "discount": { "type": "object" },
+        "audio": { "type": "object" },
+        "ui_sound": { "type": "object" },
+        "active_queue": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "creator_name", "greeting", "min_amount", "presets", "qris_payload", "qris_merchant", "message", "discount", "audio", "active_queue", "updatedAt"]
+    },
+    "PublicContent": {
+      "title": "PublicContent",
+      "description": "Sanitized public content catalog item (no drive_link).",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publicVisible": { "type": "boolean" },
+        "thumbnail_id": { "type": "string", "maxLength": 120 },
+        "thumbnail_data": { "type": "string", "maxLength": 200000 },
+        "title": { "type": "string", "maxLength": 160 },
+        "caption": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "price": { "type": "integer" },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "publicVisible", "thumbnail_id", "thumbnail_data", "title", "caption", "description", "price", "created_at", "updatedAt"]
+    },
+    "PublicTestimonial": {
+      "title": "PublicTestimonial",
+      "description": "Visible public testimonial shown on /tip.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "id": { "type": "string", "minLength": 1, "maxLength": 80, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "publicVisible": { "type": "boolean" },
+        "name": { "type": "string", "maxLength": 80 },
+        "rating": { "type": "integer" },
+        "message": { "type": "string", "maxLength": 600 },
+        "created_at": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "id", "publicVisible", "name", "rating", "message", "created_at", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/meta/{docId}": {
+      "schema": { "$ref": "#/entities/MetaSummary" },
+      "description": "Single summary doc ('summary') tracking cloud backup metadata."
+    },
+    "/users/{userId}/settings/{docId}": {
+      "schema": { "$ref": "#/entities/SettingsDoc" },
+      "description": "Single settings doc ('current') storing full TipStream settings."
+    },
+    "/users/{userId}/tips/{tipId}": {
+      "schema": { "$ref": "#/entities/TipDoc" },
+      "description": "All tip, content purchase, and audio payment records."
+    },
+    "/users/{userId}/contents/{contentId}": {
+      "schema": { "$ref": "#/entities/ContentDoc" },
+      "description": "Exclusive paid content metadata."
+    },
+    "/users/{userId}/audioOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/AudioOrderDoc" },
+      "description": "Custom ASMR audio commission orders."
+    },
+    "/users/{userId}/audioConsults/{consultId}": {
+      "schema": { "$ref": "#/entities/AudioConsultDoc" },
+      "description": "Custom audio consultation requests and deal prices."
+    },
+    "/users/{userId}/testimonials/{testiId}": {
+      "schema": { "$ref": "#/entities/AudioTestimonialDoc" },
+      "description": "Customer testimonials."
+    },
+    "/publicProfiles/{docId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Read-only public storefront profile ('main') for /tip."
+    },
+    "/publicContents/{contentId}": {
+      "schema": { "$ref": "#/entities/PublicContent" },
+      "description": "Active public content listings without drive_link."
+    },
+    "/publicTestimonials/{testiId}": {
+      "schema": { "$ref": "#/entities/PublicTestimonial" },
+      "description": "Visible public testimonials for /tip."
+    }
+  }
+}
